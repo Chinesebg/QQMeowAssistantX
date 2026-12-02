@@ -1,21 +1,19 @@
 package com.example.u7e5f3218e9.ui
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import android.widget.Toast
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.TagFaces
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,26 +26,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.u7e5f3218e9.AiConfig
 import com.example.u7e5f3218e9.BuildConfig
-import com.example.u7e5f3218e9.CatGirlActivity
-import com.example.u7e5f3218e9.MainActivity
-import com.example.u7e5f3218e9.PrivacyActivity
 import com.example.u7e5f3218e9.R
-import com.example.u7e5f3218e9.ThemeManager
-import com.example.u7e5f3218e9.UiConfig
 import com.example.u7e5f3218e9.config.AppConfig
+import com.example.u7e5f3218e9.config.DesignLanguage
 import com.example.u7e5f3218e9.config.ThemeMode
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SliderPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun SettingsPage(
@@ -55,6 +40,8 @@ internal fun SettingsPage(
     bottomInnerPadding: Dp,
     onOpenAppearance: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenEasterEgg: () -> Unit,
     onConfigChange: (AppConfig) -> Unit,
     onScrollDown: (Boolean) -> Unit = {},
 ) {
@@ -63,172 +50,95 @@ internal fun SettingsPage(
     var showDisclaimer by remember { mutableStateOf(false) }
     var languageTapCount by remember { mutableIntStateOf(0) }
     var lastLanguageTap by remember { mutableLongStateOf(0L) }
-    val bgLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-            } catch (_: Exception) {
-            }
-            onConfigChange(config.copy(backgroundUri = uri.toString()))
-        }
-    }
 
-    val themeNames = ThemeManager.COLOR_NAMES
-    val themeValues = ThemeManager.COLOR_VALUES
-    val themeIndex = themeValues.indexOf(config.themeColor).coerceAtLeast(0)
-    val nightNames = ThemeManager.NIGHT_NAMES
-    val nightValues = ThemeManager.NIGHT_VALUES
-    val nightIndex = nightValues.indexOf(config.themeMode.storedValue).coerceAtLeast(0)
+    val modeLabel = stringResource(
+        when (config.themeMode) {
+            ThemeMode.SYSTEM -> R.string.theme_system
+            ThemeMode.LIGHT -> R.string.theme_light
+            ThemeMode.DARK -> R.string.theme_dark
+        },
+    )
+    val paletteLabel = stringResource(config.palette.labelRes)
+    val designLabel = stringResource(
+        if (config.designLanguage == DesignLanguage.MIUIX) {
+            R.string.design_language_miuix
+        } else {
+            R.string.design_language_material3
+        },
+    )
+    val themeSummary = stringResource(R.string.theme_design_summary, paletteLabel, designLabel, modeLabel)
 
     MiaoPage(
         title = R.string.nav_settings,
         bottomInnerPadding = bottomInnerPadding,
-        blurEnabled = config.blurEnabled || config.dialogBlur > 0,
         transparentBackground = config.backgroundUri.isNotEmpty(),
         onScrollDown = onScrollDown,
     ) {
         item {
-            Card(modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp), colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)) else CardDefaults.defaultColors()) {
-                OverlayDropdownPreference(
-                    items = themeNames.toList(),
-                    selectedIndex = themeIndex,
-                    title = stringResource(R.string.settings_theme_color),
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoArrowRow(
+                    title = stringResource(R.string.settings_appearance),
+                    summary = themeSummary,
                     startAction = { PreferenceIcon(Icons.Rounded.Palette) },
-                    onSelectedIndexChange = { index ->
-                        onConfigChange(config.copy(themeColor = themeValues[index]))
-                    },
-                )
-                OverlayDropdownPreference(
-                    items = nightNames.toList(),
-                    selectedIndex = nightIndex,
-                    title = stringResource(R.string.settings_dark_mode),
-                    startAction = { PreferenceIcon(Icons.Rounded.Palette) },
-                    onSelectedIndexChange = { index ->
-                        val mode = when (nightValues[index]) {
-                            ThemeManager.NIGHT_LIGHT -> ThemeMode.LIGHT
-                            ThemeManager.NIGHT_DARK -> ThemeMode.DARK
-                            else -> ThemeMode.SYSTEM
-                        }
-                        onConfigChange(config.copy(themeMode = mode))
-                    },
-                )
-                OverlayDropdownPreference(
-                    items = listOf("Material Design", "Miuix"),
-                    selectedIndex = if (config.uiStyle == UiConfig.UI_MIUI) 1 else 0,
-                    title = stringResource(R.string.settings_ui_style),
-                    startAction = { PreferenceIcon(Icons.Rounded.Palette) },
-                    onSelectedIndexChange = { index ->
-                        if (index == 0) {
-                            UiConfig.setUiStyle(context, UiConfig.UI_MATERIAL)
-                            context.startActivity(Intent(context, MainActivity::class.java))
-                            (context as? Activity)?.finish()
-                        } else {
-                            onConfigChange(config.copy(uiStyle = UiConfig.UI_MIUI))
-                        }
-                    },
+                    onClick = onOpenAppearance,
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-            Card(modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp), colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)) else CardDefaults.defaultColors()) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_bg_image),
-                    startAction = { PreferenceIcon(Icons.Rounded.Wallpaper) },
-                    onClick = { bgLauncher.launch(arrayOf("image/*")) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.settings_bg_clear),
-                    startAction = { PreferenceIcon(Icons.Rounded.Wallpaper) },
-                    onClick = { onConfigChange(config.copy(backgroundUri = "")) },
-                )
-                SliderPreference(
-                    value = config.backgroundBrightness.toFloat(),
-                    onValueChange = { onConfigChange(config.copy(backgroundBrightness = it.toInt())) },
-                    title = stringResource(R.string.settings_bg_dim),
-                    valueText = config.backgroundBrightness.toString(),
-                    valueRange = -100f..100f,
-                )
-                SliderPreference(
-                    value = config.dialogBlur.toFloat(),
-                    onValueChange = { onConfigChange(config.copy(dialogBlur = it.toInt())) },
-                    title = stringResource(R.string.settings_dialog_blur),
-                    valueText = config.dialogBlur.toString(),
-                    valueRange = 0f..50f,
-                )
-                SwitchPreference(
-                    checked = config.fixedBottomBar,
-                    onCheckedChange = { onConfigChange(config.copy(fixedBottomBar = it)) },
-                    title = stringResource(R.string.settings_fixed_bottom_bar),
-                    summary = stringResource(R.string.settings_fixed_bottom_bar_desc),
-                    startAction = { PreferenceIcon(Icons.Rounded.Settings) },
-                )
-                SwitchPreference(
-                    checked = config.cardLiquidGlass,
-                    onCheckedChange = { onConfigChange(config.copy(cardLiquidGlass = it)) },
-                    title = "背景卡片液态玻璃",
-                    summary = "让 Miuix 背景卡片使用半透明液态玻璃效果",
-                    startAction = { PreferenceIcon(Icons.Rounded.Wallpaper) },
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            Card(modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp), colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)) else CardDefaults.defaultColors()) {
-                SwitchPreference(
+            Spacer(Modifier.height(14.dp))
+            MiaoSectionHeader(stringResource(R.string.settings_section_notification))
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoSwitchRow(
                     checked = config.aiToastEnabled,
                     onCheckedChange = { onConfigChange(config.copy(aiToastEnabled = it)) },
                     title = stringResource(R.string.settings_ai_toast),
                     summary = stringResource(R.string.settings_ai_toast_desc),
                     startAction = { PreferenceIcon(Icons.Rounded.Info) },
                 )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            Card(modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp), colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)) else CardDefaults.defaultColors()) {
-                ArrowPreference(
+                MiaoArrowRow(
                     title = stringResource(R.string.settings_ai),
+                    summary = stringResource(R.string.settings_ai_summary),
                     startAction = { PreferenceIcon(Icons.Rounded.Settings) },
                     onClick = { showAiDialog = true },
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-            Card(modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp), colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)) else CardDefaults.defaultColors()) {
-                ArrowPreference(
+            Spacer(Modifier.height(14.dp))
+            MiaoSectionHeader(stringResource(R.string.settings_section_other))
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoArrowRow(
                     title = stringResource(R.string.settings_disclaimer),
                     startAction = { PreferenceIcon(Icons.Rounded.Info) },
                     onClick = { showDisclaimer = true },
                 )
-                ArrowPreference(
+                MiaoArrowRow(
                     title = stringResource(R.string.settings_privacy),
-                    startAction = { PreferenceIcon(Icons.Rounded.Info) },
-                    onClick = { context.startActivity(Intent(context, PrivacyActivity::class.java)) },
+                    summary = stringResource(R.string.settings_privacy_summary),
+                    startAction = { PreferenceIcon(Icons.Rounded.Security) },
+                    onClick = onOpenPrivacy,
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-            Card(modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp), colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)) else CardDefaults.defaultColors()) {
-                ArrowPreference(
+            Spacer(Modifier.height(14.dp))
+            MiaoSectionHeader(stringResource(R.string.settings_section_about))
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoArrowRow(
                     title = stringResource(R.string.settings_about),
                     summary = stringResource(R.string.version_summary, BuildConfig.VERSION_NAME),
                     startAction = { PreferenceIcon(Icons.Rounded.Info) },
                     onClick = onOpenAbout,
                 )
-                ArrowPreference(
+                MiaoArrowRow(
                     title = stringResource(R.string.settings_get_updates),
                     startAction = { PreferenceIcon(Icons.Rounded.Info) },
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Chinesebg/QQMeowAssistantX"))
-                        context.startActivity(intent)
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Chinesebg/QQMeowAssistantX")),
+                        )
                     },
                 )
-                ArrowPreference(
+                MiaoArrowRow(
                     title = stringResource(R.string.settings_language),
-                    startAction = { PreferenceIcon(Icons.Rounded.Info) },
+                    startAction = { PreferenceIcon(Icons.Rounded.TagFaces) },
                     onClick = {
                         val now = System.currentTimeMillis()
                         if (now - lastLanguageTap > 1500) languageTapCount = 0
@@ -236,9 +146,9 @@ internal fun SettingsPage(
                         languageTapCount++
                         if (languageTapCount >= 7) {
                             languageTapCount = 0
-                            context.startActivity(Intent(context, CatGirlActivity::class.java))
+                            onOpenEasterEgg()
                         } else {
-                            android.widget.Toast.makeText(context, R.string.toast_language_wip, android.widget.Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, R.string.toast_language_wip, Toast.LENGTH_SHORT).show()
                         }
                     },
                 )
@@ -247,14 +157,25 @@ internal fun SettingsPage(
     }
 
     AiSettingsDialog(show = showAiDialog, onDismiss = { showAiDialog = false })
-    if (showDisclaimer) {
-        OverlayDialog(
-            show = showDisclaimer,
-            title = stringResource(R.string.disclaimer_title),
-            onDismissRequest = { showDisclaimer = false },
-        ) {
-            Text(stringResource(R.string.disclaimer_message))
-        }
+    MiaoDialog(
+        show = showDisclaimer,
+        title = stringResource(R.string.disclaimer_title),
+        onDismissRequest = { showDisclaimer = false },
+        maxBodyHeight = 460.dp,
+    ) {
+        MiaoText(
+            text = stringResource(R.string.disclaimer_message_plain),
+            modifier = Modifier.fillMaxWidth(),
+            fontSize = 13.sp,
+            lineHeight = 20.sp,
+            color = MiaoTheme.colors.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(14.dp))
+        MiaoTextButton(
+            text = stringResource(R.string.close),
+            onClick = { showDisclaimer = false },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -265,45 +186,63 @@ private fun AiSettingsDialog(show: Boolean, onDismiss: () -> Unit) {
     var baseUrl by remember { mutableStateOf(ai.baseUrl) }
     var apiKey by remember { mutableStateOf(ai.apiKey) }
     var model by remember { mutableStateOf(ai.model) }
+    var temperature by remember { mutableStateOf(ai.temperature) }
 
-    OverlayDialog(
+    MiaoDialog(
         show = show,
-        title = "AI 设置",
+        title = stringResource(R.string.settings_ai),
         onDismissRequest = onDismiss,
+        maxBodyHeight = 500.dp,
     ) {
-        Column(Modifier.padding(horizontal = 4.dp)) {
-            TextField(
-                value = baseUrl,
-                onValueChange = { baseUrl = it },
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                label = stringResource(R.string.ai_base_url),
+        MiaoTextField(
+            value = baseUrl,
+            onValueChange = { baseUrl = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.ai_base_url),
+        )
+        Spacer(Modifier.height(8.dp))
+        MiaoTextField(
+            value = apiKey,
+            onValueChange = { apiKey = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.ai_api_key),
+        )
+        Spacer(Modifier.height(8.dp))
+        MiaoTextField(
+            value = model,
+            onValueChange = { model = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.ai_model),
+        )
+        Spacer(Modifier.height(8.dp))
+        MiaoSliderRow(
+            value = temperature,
+            onValueChange = { temperature = it },
+            title = stringResource(R.string.ai_temperature),
+            valueText = String.format(java.util.Locale.US, "%.2f", temperature),
+            valueRange = 0f..2f,
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            MiaoTextButton(
+                text = stringResource(R.string.cancel),
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.height(8.dp))
-            TextField(
-                value = apiKey,
-                onValueChange = { apiKey = it },
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                label = stringResource(R.string.ai_api_key),
-            )
-            Spacer(Modifier.height(8.dp))
-            TextField(
-                value = model,
-                onValueChange = { model = it },
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                label = stringResource(R.string.ai_model),
-            )
-            Spacer(Modifier.height(16.dp))
-            top.yukonga.miuix.kmp.basic.TextButton(
-                text = "保存",
+            Spacer(Modifier.width(12.dp))
+            MiaoTextButton(
+                text = stringResource(R.string.save),
                 onClick = {
-                    val c = AiConfig()
-                    c.baseUrl = baseUrl.trim().ifEmpty { AiConfig.DEFAULT_BASE_URL }
-                    c.apiKey = apiKey.trim()
-                    c.model = model.trim().ifEmpty { AiConfig.DEFAULT_MODEL }
-                    c.save(context)
+                    val updated = AiConfig()
+                    updated.baseUrl = baseUrl.trim().ifEmpty { AiConfig.DEFAULT_BASE_URL }
+                    updated.apiKey = apiKey.trim()
+                    updated.model = model.trim().ifEmpty { AiConfig.DEFAULT_MODEL }
+                    updated.temperature = temperature
+                    updated.save(context)
                     onDismiss()
                 },
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
+                modifier = Modifier.weight(1f),
+                primary = true,
             )
         }
     }

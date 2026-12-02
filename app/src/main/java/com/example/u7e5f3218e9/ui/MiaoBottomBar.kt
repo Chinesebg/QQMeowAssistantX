@@ -28,6 +28,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.NavigationBar as M3NavigationBar
+import androidx.compose.material3.NavigationBarItem as M3NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults as M3NavigationBarItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -48,10 +52,8 @@ import androidx.compose.ui.unit.sp
 import com.example.u7e5f3218e9.ui.liquid.FloatingBottomBar as KsuFloatingBottomBar
 import com.example.u7e5f3218e9.ui.liquid.FloatingBottomBarItem as KsuFloatingBottomBarItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal data class BottomBarItem(
@@ -63,20 +65,73 @@ internal data class BottomBarItem(
 internal fun MiaoBottomBar(
     items: List<BottomBarItem>,
     selectedIndex: Int,
-    floating: Boolean,
     liquidGlass: Boolean,
-    backdrop: LayerBackdrop?,
+    backdrop: Backdrop?,
     onSelected: (Int) -> Unit,
 ) {
-    if (!floating) {
-        NavigationBar {
-            items.forEachIndexed { index, item ->
-                NavigationBarItem(
-                    selected = selectedIndex == index,
-                    onClick = { onSelected(index) },
-                    icon = item.icon,
-                    label = item.label,
-                )
+    if (MiaoTheme.isMaterial3) {
+        val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val shape = RoundedCornerShape(32.dp)
+        val glass = liquidGlass && backdrop != null
+        val modifier = if (glass) {
+            Modifier.miaoGlassBar(
+                tint = MiaoTheme.colors.surfaceContainer,
+                backdrop = backdrop,
+                shape = shape,
+                blurRadius = 22.dp,
+            )
+        } else {
+            Modifier.background(MiaoTheme.colors.surfaceContainer, shape)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = navBarPadding + 10.dp),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Box(modifier = modifier.fillMaxWidth()) {
+                M3NavigationBar(
+                    containerColor = Color.Transparent,
+                    tonalElevation = 0.dp,
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    items.forEachIndexed { index, item ->
+                        M3NavigationBarItem(
+                            selected = selectedIndex == index,
+                            onClick = { onSelected(index) },
+                            icon = {
+                                MiaoIcon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.label,
+                                    tint = if (selectedIndex == index) {
+                                        MiaoTheme.colors.onSecondaryContainer
+                                    } else {
+                                        MiaoTheme.colors.onSurfaceVariant
+                                    },
+                                )
+                            },
+                            label = {
+                                MiaoText(
+                                    text = item.label,
+                                    fontSize = 11.sp,
+                                    color = if (selectedIndex == index) {
+                                        MiaoTheme.colors.onSurface
+                                    } else {
+                                        MiaoTheme.colors.onSurfaceVariant
+                                    },
+                                )
+                            },
+                            colors = M3NavigationBarItemDefaults.colors(
+                                indicatorColor = MiaoTheme.colors.secondaryContainer.copy(alpha = 0.72f),
+                                selectedIconColor = MiaoTheme.colors.onSecondaryContainer,
+                                selectedTextColor = MiaoTheme.colors.onSurface,
+                                unselectedIconColor = MiaoTheme.colors.onSurfaceVariant,
+                                unselectedTextColor = MiaoTheme.colors.onSurfaceVariant,
+                            ),
+                        )
+                    }
+                }
             }
         }
         return

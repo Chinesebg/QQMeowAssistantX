@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,14 +28,6 @@ import com.example.u7e5f3218e9.config.ConfigRepository
 import com.example.u7e5f3218e9.config.ProcessingMode
 import com.example.u7e5f3218e9.config.ReplacementRule
 import com.example.u7e5f3218e9.text.TextProcessor
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun HomePage(
@@ -54,7 +47,6 @@ internal fun HomePage(
     MiaoPage(
         title = R.string.home_title,
         bottomInnerPadding = bottomInnerPadding,
-        blurEnabled = config.blurEnabled || config.dialogBlur > 0,
         transparentBackground = config.backgroundUri.isNotEmpty(),
         onScrollDown = onScrollDown,
     ) {
@@ -64,90 +56,84 @@ internal fun HomePage(
                 onClick = onOpenAccessibilitySettings,
             )
 
-            Spacer(Modifier.height(12.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                ) else CardDefaults.defaultColors(),
-            ) {
-                SwitchPreference(
+            Spacer(Modifier.height(14.dp))
+            MiaoSectionHeader(stringResource(R.string.section_mode))
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoSwitchRow(
                     checked = config.processingMode == ProcessingMode.PUNCTUATION,
                     onCheckedChange = { checked ->
-                        onConfigChange(config.copy(processingMode = if (checked) ProcessingMode.PUNCTUATION else ProcessingMode.REALTIME))
+                        onConfigChange(
+                            config.copy(
+                                processingMode = if (checked) ProcessingMode.PUNCTUATION else ProcessingMode.REALTIME,
+                            ),
+                        )
                     },
                     title = stringResource(R.string.mode_punctuation),
                     startAction = { PreferenceIcon(Icons.Rounded.AutoFixHigh) },
                 )
-                SwitchPreference(
+                MiaoSwitchRow(
                     checked = config.processingMode == ProcessingMode.REALTIME,
                     onCheckedChange = { checked ->
-                        onConfigChange(config.copy(processingMode = if (checked) ProcessingMode.REALTIME else ProcessingMode.PUNCTUATION))
+                        onConfigChange(
+                            config.copy(
+                                processingMode = if (checked) ProcessingMode.REALTIME else ProcessingMode.PUNCTUATION,
+                            ),
+                        )
                     },
                     title = stringResource(R.string.mode_realtime),
                     startAction = { PreferenceIcon(Icons.Rounded.AutoFixHigh) },
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                ) else CardDefaults.defaultColors(),
-            ) {
-                SwitchPreference(
+            Spacer(Modifier.height(14.dp))
+            MiaoSectionHeader(stringResource(R.string.section_engine))
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoSwitchRow(
                     checked = config.engineMode == "rule",
                     onCheckedChange = { checked -> if (checked) onConfigChange(config.copy(engineMode = "rule")) },
                     title = stringResource(R.string.engine_rule),
                     enabled = !customOn,
                     startAction = { PreferenceIcon(Icons.Rounded.PowerSettingsNew) },
                 )
-                SwitchPreference(
+                MiaoSwitchRow(
                     checked = config.engineMode == "hybrid",
                     onCheckedChange = { checked -> if (checked) onConfigChange(config.copy(engineMode = "hybrid")) },
                     title = stringResource(R.string.engine_hybrid),
-                    enabled = true,
                     startAction = { PreferenceIcon(Icons.Rounded.PowerSettingsNew) },
                 )
-                SwitchPreference(
+                MiaoSwitchRow(
                     checked = config.engineMode == "ai",
                     onCheckedChange = { checked -> if (checked) onConfigChange(config.copy(engineMode = "ai")) },
                     title = stringResource(R.string.engine_ai),
-                    enabled = true,
                     startAction = { PreferenceIcon(Icons.Rounded.PowerSettingsNew) },
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                ) else CardDefaults.defaultColors(),
-            ) {
-                SwitchPreference(
+            Spacer(Modifier.height(14.dp))
+            MiaoSectionHeader(stringResource(R.string.section_switch))
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoSwitchRow(
                     checked = config.enableSentenceSuffix,
                     onCheckedChange = { onConfigChange(config.copy(enableSentenceSuffix = it)) },
                     title = stringResource(R.string.switch_append_title),
                     summary = stringResource(R.string.switch_append_desc),
                     startAction = { PreferenceIcon(Icons.Rounded.Edit) },
                 )
-                ArrowPreference(
+                MiaoArrowRow(
                     title = stringResource(R.string.hint_append_text),
                     summary = config.sentenceSuffix,
                     startAction = { PreferenceIcon(Icons.Rounded.Edit) },
                     enabled = config.enableSentenceSuffix,
                     onClick = { editor = HomeEditor.SUFFIX },
                 )
-                SwitchPreference(
+                MiaoSwitchRow(
                     checked = config.enableRandomEmoticon,
                     onCheckedChange = { onConfigChange(config.copy(enableRandomEmoticon = it)) },
                     title = stringResource(R.string.switch_emoticon_title),
                     summary = stringResource(R.string.switch_emoticon_desc),
                     startAction = { PreferenceIcon(Icons.Rounded.TagFaces) },
                 )
-                ArrowPreference(
+                MiaoArrowRow(
                     title = stringResource(R.string.hint_custom_emoticons),
                     summary = if (config.customEmoticons.isEmpty()) {
                         stringResource(R.string.custom_emoticons_builtin)
@@ -160,14 +146,10 @@ internal fun HomePage(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                ) else CardDefaults.defaultColors(),
-            ) {
-                OverlayDropdownPreference(
+            Spacer(Modifier.height(14.dp))
+            MiaoSectionHeader(stringResource(R.string.section_tone))
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoDropdownRow(
                     items = listOf("乖巧", "傲娇", "亲昵"),
                     selectedIndex = listOf("乖巧", "傲娇", "亲昵").indexOf(config.attitude).coerceAtLeast(0),
                     title = stringResource(R.string.label_attitude),
@@ -176,7 +158,7 @@ internal fun HomePage(
                         onConfigChange(config.copy(attitude = listOf("乖巧", "傲娇", "亲昵")[index]))
                     },
                 )
-                OverlayDropdownPreference(
+                MiaoDropdownRow(
                     items = listOf("轻度", "中度", "重度"),
                     selectedIndex = when (config.intensity) {
                         "light" -> 0
@@ -191,14 +173,10 @@ internal fun HomePage(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                colors = if (config.cardLiquidGlass) CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                ) else CardDefaults.defaultColors(),
-            ) {
-                ArrowPreference(
+            Spacer(Modifier.height(14.dp))
+            MiaoSectionHeader(stringResource(R.string.section_rules))
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoArrowRow(
                     title = stringResource(R.string.section_rules),
                     summary = if (config.rules.isEmpty()) {
                         stringResource(R.string.replacement_rules_empty)
@@ -208,7 +186,7 @@ internal fun HomePage(
                     startAction = { PreferenceIcon(Icons.Rounded.SwapHoriz) },
                     onClick = { editor = HomeEditor.RULES },
                 )
-                ArrowPreference(
+                MiaoArrowRow(
                     title = stringResource(R.string.preset_rules),
                     startAction = { PreferenceIcon(Icons.Rounded.SwapHoriz) },
                     onClick = {
@@ -222,7 +200,7 @@ internal fun HomePage(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             PreviewCard(
                 input = previewInput,
                 onInputChange = { previewInput = it },
@@ -277,25 +255,22 @@ internal fun HomePage(
 
 @Composable
 private fun ServiceCard(serviceEnabled: Boolean, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-        insideMargin = PaddingValues(18.dp),
-        colors = CardDefaults.defaultColors(
-            color = if (serviceEnabled) MiuixTheme.colorScheme.primaryContainer
-            else MiuixTheme.colorScheme.errorContainer,
-        ),
+    MiaoCard(
+        modifier = Modifier.fillMaxWidth(),
+        insideMargin = PaddingValues(20.dp),
+        containerColor = if (serviceEnabled) MiaoTheme.colors.primaryContainer else MiaoTheme.colors.secondaryContainer,
         onClick = onClick,
     ) {
-        Text(
+        MiaoText(
             text = stringResource(
                 if (serviceEnabled) R.string.service_status_enabled else R.string.service_status_disabled,
             ),
             fontSize = 18.sp,
         )
         Spacer(Modifier.height(4.dp))
-        Text(
+        MiaoText(
             text = stringResource(R.string.tap_to_manage_service),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            color = MiaoTheme.colors.onSurfaceVariant,
             fontSize = 13.sp,
         )
     }
@@ -310,32 +285,32 @@ private fun PreviewCard(
     val result = remember(input, config) {
         TextProcessor.process(input, config.copy(enabled = true)).text
     }
-    Card(
-        modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-        insideMargin = PaddingValues(16.dp),
+    MiaoCard(
+        modifier = Modifier.fillMaxWidth(),
+        insideMargin = PaddingValues(18.dp),
     ) {
-        Text(
+        MiaoText(
             text = stringResource(R.string.section_preview),
             fontSize = 17.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(12.dp))
-        TextField(
+        MiaoTextField(
             value = input,
             onValueChange = onInputChange,
-            modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
+            modifier = Modifier.fillMaxWidth(),
             label = stringResource(R.string.preview_input),
             minLines = 3,
             maxLines = 6,
         )
         Spacer(Modifier.height(14.dp))
-        Text(
+        MiaoText(
             text = stringResource(R.string.preview_result),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            color = MiaoTheme.colors.onSurfaceVariant,
             fontSize = 13.sp,
         )
         Spacer(Modifier.height(6.dp))
-        Text(
+        MiaoText(
             text = result.ifEmpty { "—" },
             fontSize = 15.sp,
             lineHeight = 22.sp,

@@ -14,8 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.u7e5f3218e9.R
 import com.example.u7e5f3218e9.config.AppConfig
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
 internal fun ThirdPartyLicensesPage(
@@ -32,19 +30,13 @@ internal fun ThirdPartyLicensesPage(
     MiaoPage(
         title = R.string.third_party_licenses,
         bottomInnerPadding = 0.dp,
-        blurEnabled = config.blurEnabled || config.dialogBlur > 0,
         transparentBackground = config.backgroundUri.isNotEmpty(),
-        navigationIcon = { BackNavigationButton(onBack) },
+        navigationIcon = { MiaoBackButton(onBack) },
     ) {
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                colors = if (config.cardLiquidGlass) top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
-                    color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                ) else top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(),
-            ) {
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
                 projects.forEach { (name, url) ->
-                    ArrowPreference(
+                    MiaoArrowRow(
                         title = name,
                         summary = url,
                         startAction = { PreferenceIcon(Icons.Rounded.Info) },
@@ -55,13 +47,8 @@ internal fun ThirdPartyLicensesPage(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth().liquidGlassCard(28.dp),
-                colors = if (config.cardLiquidGlass) top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
-                    color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                ) else top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(),
-            ) {
-                top.yukonga.miuix.kmp.basic.BasicComponent(
+            MiaoCard(modifier = Modifier.fillMaxWidth()) {
+                MiaoBasicRow(
                     title = stringResource(R.string.project_license),
                     summary = stringResource(R.string.project_license_summary),
                 )

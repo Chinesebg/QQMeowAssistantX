@@ -5,14 +5,14 @@
     <!-- MiuiX blur self-guards its API 33 shader path; this is the same narrow override used by KernelSU Manager. -->
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
-    <!-- 无障碍服务权限（系统强制要求，由 BIND_ACCESSIBILITY_SERVICE 保护） -->
-    <uses-permission android:name="android.permission.BIND_ACCESSIBILITY_SERVICE" />
-    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+    <!-- 无障碍服务通过 XML 声明，由系统 BIND_ACCESSIBILITY_SERVICE 绑定，无需自行申请。 -->
+    <uses-permission
+        android:name="moe.shizuku.manager.permission.API_V23"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:name=".App"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -28,23 +28,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".AboutActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".CatGirlActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".PrivacyActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".MiuixComposeActivity"
-            android:exported="false" />
-
 
         <service
             android:name=".QQAccessibilityService"

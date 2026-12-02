@@ -92,18 +92,20 @@ data class AppConfig(
     val rootKeepAliveEnabled: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val useMonet: Boolean = false,
-    val blurEnabled: Boolean = false,
-    val floatingBottomBar: Boolean = true,
+    val designLanguage: DesignLanguage = DesignLanguage.MIUIX,
     val liquidGlassEnabled: Boolean = true,
-    val themeColor: String = "red",
+    val predictiveBackEnabled: Boolean = true,
+    val glassCornerRadius: Int = 24,
+    val glassBlurRadius: Int = 18,
+    val glassRefractionHeight: Int = 14,
+    val glassRefractionAmount: Int = 22,
+    val glassChromaticAberration: Int = 0,
+    val themeColor: String = ThemePalette.default.storedValue,
     val backgroundUri: String = "",
     val backgroundBlur: Int = 0,
     val backgroundBrightness: Int = 0,
-    val dialogBlur: Int = 24,
     val fixedBottomBar: Boolean = true,
     val aiToastEnabled: Boolean = true,
-    val uiStyle: String = "material",
-    val cardLiquidGlass: Boolean = false,
 ) {
     fun isPackageInScope(packageName: String): Boolean {
         val isSelected = packageName in scopedPackages
@@ -115,6 +117,9 @@ data class AppConfig(
 
     val activeEmoticons: List<String>
         get() = customEmoticons.ifEmpty { BUILTIN_EMOTICONS }
+
+    val palette: ThemePalette
+        get() = ThemePalette.fromStored(themeColor)
 
     companion object {
         val DEFAULT_RULES = listOf(

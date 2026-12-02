@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.example.u7e5f3218e9.CatConfig
-import com.example.u7e5f3218e9.UiConfig
 
 class ConfigRepository(context: Context) {
     private val appContext = context.applicationContext
@@ -34,18 +33,22 @@ class ConfigRepository(context: Context) {
         rootKeepAliveEnabled = false,
         themeMode = ThemeMode.fromStored(themePrefs.getString(KEY_THEME_MODE, null)),
         useMonet = uiPrefs.getBoolean(KEY_USE_MONET, false),
-        blurEnabled = uiPrefs.getBoolean(KEY_BLUR_ENABLED, false),
-        floatingBottomBar = uiPrefs.getBoolean(KEY_FLOATING_BOTTOM_BAR, true),
+        designLanguage = DesignLanguage.fromStored(
+            uiPrefs.getString(KEY_DESIGN_LANGUAGE, uiPrefs.getString(KEY_UI_STYLE, null)),
+        ),
         liquidGlassEnabled = uiPrefs.getBoolean(KEY_LIQUID_GLASS, true),
-        themeColor = themePrefs.getString(KEY_THEME_COLOR, "red") ?: "red",
+        predictiveBackEnabled = uiPrefs.getBoolean(KEY_PREDICTIVE_BACK, true),
+        glassCornerRadius = uiPrefs.getInt(KEY_GLASS_CORNER, 24).coerceIn(0, 48),
+        glassBlurRadius = uiPrefs.getInt(KEY_GLASS_BLUR, 18).coerceIn(0, 40),
+        glassRefractionHeight = uiPrefs.getInt(KEY_GLASS_REFRACTION_HEIGHT, 14).coerceIn(0, 40),
+        glassRefractionAmount = uiPrefs.getInt(KEY_GLASS_REFRACTION_AMOUNT, 22).coerceIn(0, 48),
+        glassChromaticAberration = uiPrefs.getInt(KEY_GLASS_CHROMATIC, 0).coerceIn(0, 100),
+        themeColor = ThemePalette.fromStored(themePrefs.getString(KEY_THEME_COLOR, null)).storedValue,
         backgroundUri = bgPrefs.getString(KEY_BG_URI, "") ?: "",
         backgroundBlur = bgPrefs.getInt(KEY_BG_BLUR, 0),
         backgroundBrightness = bgPrefs.getInt(KEY_BG_BRIGHTNESS, 0),
-        dialogBlur = uiPrefs.getInt(KEY_DIALOG_BLUR, 24),
         fixedBottomBar = uiPrefs.getBoolean(KEY_FIXED_BOTTOM_BAR, true),
         aiToastEnabled = uiPrefs.getBoolean(KEY_AI_TOAST, true),
-        uiStyle = uiPrefs.getString(KEY_UI_STYLE, UiConfig.UI_MATERIAL) ?: UiConfig.UI_MATERIAL,
-        cardLiquidGlass = uiPrefs.getBoolean(KEY_CARD_LIQUID_GLASS, false),
     )
 
     fun save(config: AppConfig, synchronous: Boolean = false) {
@@ -65,7 +68,7 @@ class ConfigRepository(context: Context) {
         }
         themePrefs.edit(commit = synchronous) {
             putString(KEY_THEME_MODE, config.themeMode.storedValue)
-            putString(KEY_THEME_COLOR, config.themeColor)
+            putString(KEY_THEME_COLOR, ThemePalette.fromStored(config.themeColor).storedValue)
         }
         bgPrefs.edit(commit = synchronous) {
             putString(KEY_BG_URI, config.backgroundUri)
@@ -74,14 +77,16 @@ class ConfigRepository(context: Context) {
         }
         uiPrefs.edit(commit = synchronous) {
             putBoolean(KEY_USE_MONET, config.useMonet)
-            putBoolean(KEY_BLUR_ENABLED, config.blurEnabled)
-            putBoolean(KEY_FLOATING_BOTTOM_BAR, config.floatingBottomBar)
+            putString(KEY_DESIGN_LANGUAGE, config.designLanguage.storedValue)
             putBoolean(KEY_LIQUID_GLASS, config.liquidGlassEnabled)
-            putInt(KEY_DIALOG_BLUR, config.dialogBlur.coerceIn(0, 50))
+            putBoolean(KEY_PREDICTIVE_BACK, config.predictiveBackEnabled)
+            putInt(KEY_GLASS_CORNER, config.glassCornerRadius.coerceIn(0, 48))
+            putInt(KEY_GLASS_BLUR, config.glassBlurRadius.coerceIn(0, 40))
+            putInt(KEY_GLASS_REFRACTION_HEIGHT, config.glassRefractionHeight.coerceIn(0, 40))
+            putInt(KEY_GLASS_REFRACTION_AMOUNT, config.glassRefractionAmount.coerceIn(0, 48))
+            putInt(KEY_GLASS_CHROMATIC, config.glassChromaticAberration.coerceIn(0, 100))
             putBoolean(KEY_FIXED_BOTTOM_BAR, config.fixedBottomBar)
             putBoolean(KEY_AI_TOAST, config.aiToastEnabled)
-            putString(KEY_UI_STYLE, config.uiStyle)
-            putBoolean(KEY_CARD_LIQUID_GLASS, config.cardLiquidGlass)
         }
     }
 
@@ -114,14 +119,18 @@ class ConfigRepository(context: Context) {
         private const val KEY_THEME_MODE = "night_mode"
         private const val KEY_THEME_COLOR = "theme"
         private const val KEY_USE_MONET = "use_monet"
-        private const val KEY_BLUR_ENABLED = "blur_enabled"
-        private const val KEY_FLOATING_BOTTOM_BAR = "floating_bottom_bar"
         private const val KEY_LIQUID_GLASS = "liquid_glass"
-        private const val KEY_DIALOG_BLUR = "dialog_blur"
+        private const val KEY_PREDICTIVE_BACK = "predictive_back"
+        private const val KEY_GLASS_CORNER = "glass_corner_radius"
+        private const val KEY_GLASS_BLUR = "glass_blur_radius"
+        private const val KEY_GLASS_REFRACTION_HEIGHT = "glass_refraction_height"
+        private const val KEY_GLASS_REFRACTION_AMOUNT = "glass_refraction_amount"
+        private const val KEY_GLASS_CHROMATIC = "glass_chromatic_aberration"
+        private const val KEY_DESIGN_LANGUAGE = "design_language"
+        // Old Material/Miuix switch from 1.2.x; migrated into [DesignLanguage].
+        private const val KEY_UI_STYLE = "ui_style"
         private const val KEY_FIXED_BOTTOM_BAR = "fixed_bottom_bar"
         private const val KEY_AI_TOAST = "ai_toast"
-        private const val KEY_UI_STYLE = "ui_style"
-        private const val KEY_CARD_LIQUID_GLASS = "card_liquid_glass"
         private const val KEY_BG_URI = "bg_uri"
         private const val KEY_BG_BLUR = "bg_blur"
         private const val KEY_BG_BRIGHTNESS = "bg_brightness"

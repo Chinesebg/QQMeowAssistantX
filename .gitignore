@@ -15,3 +15,9 @@ captures/
 *.jks
 *.keystore
 keystore/
+pictures/
+# 本地构建临时目录
+.gradle-home/
+.tmp-*/
+dist/
+.kotlin/

@@ -1,10 +1,11 @@
 package com.example.u7e5f3218e9.ui
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -12,11 +13,15 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -26,27 +31,31 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.example.u7e5f3218e9.R
 import com.example.u7e5f3218e9.config.AppConfig
+import com.example.u7e5f3218e9.ui.liquid.rememberCombinedBackdrop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -62,6 +71,7 @@ fun MiaoAssistantApp(
     val pagerState = rememberPagerState(pageCount = { MainDestination.entries.size })
     val scope = rememberCoroutineScope()
     val mainPagerState = remember(pagerState, scope) { MiaoMainPagerState(pagerState, scope) }
+    val stateHolder = rememberSaveableStateHolder()
 
     LaunchedEffect(pagerState.currentPage) {
         mainPagerState.syncPage()
@@ -69,22 +79,45 @@ fun MiaoAssistantApp(
 
     fun navigateBack() {
         subPage = when (subPage) {
-            AppSubPage.LICENSES -> AppSubPage.ABOUT
-            AppSubPage.MAINTAINERS -> AppSubPage.ABOUT
+            AppSubPage.LICENSES, AppSubPage.MAINTAINERS -> AppSubPage.ABOUT
             else -> null
         }
     }
 
-    BackHandler(enabled = subPage != null) { navigateBack() }
-    BackHandler(enabled = subPage == null && mainPagerState.selectedPage != MainDestination.HOME.ordinal) {
-        mainPagerState.animateToPage(MainDestination.HOME.ordinal)
+    var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
+
+    fun navigateBackOrHome() {
+        if (subPage != null) {
+            navigateBack()
+        } else if (mainPagerState.selectedPage != MainDestination.HOME.ordinal) {
+            mainPagerState.animateToPage(MainDestination.HOME.ordinal)
+        }
+    }
+
+    val canNavigateBack = subPage != null || mainPagerState.selectedPage != MainDestination.HOME.ordinal
+    if (config.predictiveBackEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        PredictiveBackHandler(enabled = canNavigateBack) { progressFlow ->
+            try {
+                progressFlow.collect { backEvent ->
+                    predictiveBackProgress = backEvent.progress
+                }
+                navigateBackOrHome()
+            } finally {
+                predictiveBackProgress = 0f
+            }
+        }
+    } else {
+        BackHandler(enabled = canNavigateBack) { navigateBackOrHome() }
     }
 
     AnimatedContent(
         targetState = subPage,
         modifier = Modifier
             .fillMaxSize()
-            .background(if (config.backgroundUri.isNotEmpty()) Color.Transparent else MiuixTheme.colorScheme.surface),
+            .graphicsLayer {
+                translationX = size.width * 0.22f * predictiveBackProgress
+                alpha = 1f - 0.07f * predictiveBackProgress
+            },
         transitionSpec = {
             if (targetState.depth < initialState.depth) {
                 (slideInHorizontally { -it / 4 } + fadeIn()) togetherWith
@@ -96,10 +129,17 @@ fun MiaoAssistantApp(
         },
         label = "settingsSubPage",
     ) { page ->
+        stateHolder.SaveableStateProvider(page?.name ?: "main") {
         when (page) {
             AppSubPage.APPEARANCE -> AppearancePage(
                 config = config,
-                glassSupported = isRuntimeShaderSupported(),
+                onConfigChange = onConfigChange,
+                onBack = ::navigateBack,
+                onOpenGlass = { subPage = AppSubPage.LIQUID_GLASS },
+            )
+
+            AppSubPage.LIQUID_GLASS -> LiquidGlassPage(
+                config = config,
                 onConfigChange = onConfigChange,
                 onBack = ::navigateBack,
             )
@@ -121,6 +161,16 @@ fun MiaoAssistantApp(
                 onBack = ::navigateBack,
             )
 
+            AppSubPage.PRIVACY -> PrivacyPage(
+                config = config,
+                onBack = ::navigateBack,
+            )
+
+            AppSubPage.EASTER_EGG -> EasterEggPage(
+                config = config,
+                onBack = ::navigateBack,
+            )
+
             null -> MainPager(
                 config = config,
                 serviceEnabled = serviceEnabled,
@@ -130,7 +180,10 @@ fun MiaoAssistantApp(
                 onInvalidRules = onInvalidRules,
                 onOpenAppearance = { subPage = AppSubPage.APPEARANCE },
                 onOpenAbout = { subPage = AppSubPage.ABOUT },
+                onOpenPrivacy = { subPage = AppSubPage.PRIVACY },
+                onOpenEasterEgg = { subPage = AppSubPage.EASTER_EGG },
             )
+        }
         }
     }
 }
@@ -145,6 +198,8 @@ private fun MainPager(
     onInvalidRules: (Int) -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenEasterEgg: () -> Unit,
 ) {
     val pagerState = mainPagerState.pagerState
     var bottomBarVisible by remember { mutableStateOf(true) }
@@ -155,73 +210,87 @@ private fun MainPager(
             icon = destination.icon,
         )
     }
-    val floating = true
-    val glassActive = floating &&
-        config.liquidGlassEnabled &&
-        isRuntimeShaderSupported()
-    val surfaceColor = MiuixTheme.colorScheme.surface
-    val backdrop = if (glassActive) {
+
+    val glassActive = MiaoGlass.active
+    val backgroundBackdrop = LocalGlassBackdrop.current
+    val pagerBackdropBase = MiaoTheme.colors.surface
+    val pagerBackdrop = if (glassActive) {
         rememberLayerBackdrop {
-            drawRect(surfaceColor)
+            if (backgroundBackdrop == null) drawRect(pagerBackdropBase)
             drawContent()
         }
     } else {
         null
     }
+    val combinedBackdrop: Backdrop? = when {
+        backgroundBackdrop != null && pagerBackdrop != null ->
+            rememberCombinedBackdrop(backgroundBackdrop, pagerBackdrop)
+        else -> pagerBackdrop ?: backgroundBackdrop
+    }
 
-    Scaffold(
-        containerColor = if (config.backgroundUri.isNotEmpty()) Color.Transparent else MiuixTheme.colorScheme.surface,
-        bottomBar = {
-            AnimatedVisibility(
-                visible = config.fixedBottomBar || bottomBarVisible,
-                enter = slideInVertically { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut(),
-            ) {
-                MiaoBottomBar(
-                    items = bottomBarItems,
-                    selectedIndex = mainPagerState.selectedPage,
-                    floating = true,
-                    liquidGlass = glassActive,
-                    backdrop = backdrop,
-                    onSelected = mainPagerState::animateToPage,
-                )
-            }
-        },
-    ) { innerPadding ->
-        val bottomInnerPadding = innerPadding.calculateBottomPadding()
-        Box(
+    // The floating bar is an overlay. Reserving its height keeps the pager from resizing
+    // and bouncing when the bar auto-hides.
+    val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomInnerPadding = navBarPadding + if (MiaoTheme.isMaterial3) 96.dp else 76.dp
+
+    LaunchedEffect(mainPagerState.selectedPage, config.fixedBottomBar) {
+        bottomBarVisible = true
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
-        ) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize(),
-                beyondViewportPageCount = destinations.lastIndex,
-                overscrollEffect = null,
-                key = { page -> destinations[page].name },
-            ) { page ->
-                when (destinations[page]) {
-                    MainDestination.HOME -> HomePage(
-                        config = config,
-                        serviceEnabled = serviceEnabled,
-                        bottomInnerPadding = bottomInnerPadding,
-                        onConfigChange = onConfigChange,
-                        onOpenAccessibilitySettings = onOpenAccessibilitySettings,
-                        onInvalidRules = onInvalidRules,
-                        onScrollDown = { down -> bottomBarVisible = !down },
-                    )
+                .then(if (pagerBackdrop != null) Modifier.layerBackdrop(pagerBackdrop) else Modifier),
+            beyondViewportPageCount = 1,
+            overscrollEffect = null,
+            key = { page -> destinations[page].name },
+        ) { page ->
+            when (destinations[page]) {
+                MainDestination.HOME -> HomePage(
+                    config = config,
+                    serviceEnabled = serviceEnabled,
+                    bottomInnerPadding = bottomInnerPadding,
+                    onConfigChange = onConfigChange,
+                    onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                    onInvalidRules = onInvalidRules,
+                    onScrollDown = { down ->
+                        if (!config.fixedBottomBar) bottomBarVisible = !down
+                    },
+                )
 
-                    MainDestination.SETTINGS -> SettingsPage(
-                        config = config,
-                        bottomInnerPadding = bottomInnerPadding,
-                        onOpenAppearance = onOpenAppearance,
-                        onOpenAbout = onOpenAbout,
-                        onConfigChange = onConfigChange,
-                        onScrollDown = { down -> bottomBarVisible = !down },
-                    )
-                }
+                MainDestination.SETTINGS -> SettingsPage(
+                    config = config,
+                    bottomInnerPadding = bottomInnerPadding,
+                    onOpenAppearance = onOpenAppearance,
+                    onOpenAbout = onOpenAbout,
+                    onOpenPrivacy = onOpenPrivacy,
+                    onOpenEasterEgg = onOpenEasterEgg,
+                    onConfigChange = onConfigChange,
+                    onScrollDown = { down ->
+                        if (!config.fixedBottomBar) bottomBarVisible = !down
+                    },
+                )
             }
+        }
+
+        AnimatedVisibility(
+            visible = config.fixedBottomBar || bottomBarVisible,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+        ) {
+            MiaoBottomBar(
+                items = bottomBarItems,
+                selectedIndex = mainPagerState.selectedPage,
+                liquidGlass = glassActive,
+                backdrop = combinedBackdrop,
+                onSelected = { index ->
+                    bottomBarVisible = true
+                    mainPagerState.animateToPage(index)
+                },
+            )
         }
     }
 }
@@ -309,15 +378,18 @@ private suspend fun PagerState.springAnimateToPage(targetPage: Int) {
 
 private enum class AppSubPage {
     APPEARANCE,
+    LIQUID_GLASS,
     ABOUT,
     LICENSES,
     MAINTAINERS,
+    PRIVACY,
+    EASTER_EGG,
 }
 
 private val AppSubPage?.depth: Int
     get() = when (this) {
         null -> 0
-        AppSubPage.LICENSES -> 2
+        AppSubPage.LICENSES, AppSubPage.MAINTAINERS -> 2
         else -> 1
     }
 

@@ -158,6 +158,7 @@
     <string name="edit_rules_title">编辑替换规则</string>
     <string name="cancel">取消</string>
     <string name="save">保存</string>
+    <string name="close">关闭</string>
     <string name="switch_emoticon_title">规则模式自定义颜文字</string>
     <string name="switch_emoticon_desc">开启后规则模式使用自定义颜文字库</string>
     <string name="hint_custom_emoticons">自定义颜文字（每行一个）</string>
@@ -166,5 +167,57 @@
     <string name="edit_emoticons_title">编辑颜文字库</string>
     <string name="edit_emoticons_hint">每行一个；全部留空恢复内置库。</string>
     <string name="maintainers">维护者</string>
+
+    <!-- 主题工作室 -->
+    <string name="theme_section_mode">深浅与取色</string>
+    <string name="theme_section_palette">主题色预设</string>
+    <string name="theme_section_interface">界面效果</string>
+    <string name="theme_section_background">自定义背景</string>
+    <string name="theme_mode_summary_live">即时生效，不跳转、不重启</string>
+    <string name="theme_follow_wallpaper">跟随壁纸取色</string>
+    <string name="theme_follow_wallpaper_summary">Android 12+ 从系统壁纸生成配色；开启后会覆盖上方预设主题色</string>
+    <string name="theme_hero_title">给喵喵换个心情</string>
+    <string name="theme_selected">当前主题</string>
+    <string name="theme_palette_peach">桃夭粉</string>
+    <string name="theme_palette_whale">鲸落蓝</string>
+    <string name="theme_palette_moss">苔原绿</string>
+    <string name="theme_palette_sunset">夕照橙</string>
+    <string name="theme_palette_star">星夜紫</string>
+    <string name="theme_palette_milk_tea">奶咖棕</string>
+    <string name="theme_palette_ink">墨猫灰</string>
+    <string name="theme_palette_festive">新年红</string>
+    <string name="settings_appearance_summary">%1$s · %2$s</string>
+    <string name="settings_ai_summary">Base URL、API Key、模型与温度</string>
+    <string name="settings_privacy_summary">查看应用申请的权限及用途</string>
+    <string name="toast_invalid_rules">已忽略 %1$d 行无效规则</string>
+    <string name="card_liquid_glass">卡片液态玻璃</string>
+    <string name="card_liquid_glass_summary">让页面卡片采样背景，呈现半透明折射</string>
+    <string name="easter_egg_title">猫娘彩蛋</string>
+    <string name="easter_egg_hint">随机展示一段猫娘设定文本，长按可复制</string>
+    <string name="disclaimer_message_plain">欢迎使用「QQ喵喵助手X」喵！使用前请仔细阅读以下声明：\n\n【使用声明】\n1. 本项目完全依赖 Android「无障碍服务」实现文本改写，该权限本身风险较高。本项目仅在 QQ 输入框内读取并改写文本，不会上传或收集您的其他个人信息。\n2. 本项目新增的「联网权限」仅用于连接 AI 服务（AI / 混合模式）。\n若您认为该应用索取的权限有可能侵犯您的隐私、损害您的合法权益，请勿使用本应用。\n\n【免责声明】\n1. 本项目仅用于技术学习与交流，请在下载后 24 小时内将其删除。\n2. 任何人不得将本应用用于倒卖、牟利以及其他任何违法违规用途。\n3. 本项目为逆向重建版本，如涉及原著作权人权益，请通过 GitHub Issues 联系协商处理。\n4. 使用本项目所产生的一切后果，均由使用者自行承担，开发者不承担任何责任。\n\n点击「我已了解并同意」即表示您已阅读并接受以上声明。</string>
+
+    <string name="theme_section_design">设计语言</string>
+    <string name="design_language_miuix">Miuix</string>
+    <string name="design_language_miuix_summary">圆角卡片 · 浮动胶囊底栏 · 居中标题</string>
+    <string name="design_language_material3">Material 3</string>
+    <string name="design_language_material3_summary">标准顶栏 · 底部导航 · 涟漪反馈</string>
+    <string name="liquid_glass_title">全局液态玻璃</string>
+    <string name="liquid_glass_global_summary">顶栏、卡片、底栏统一玻璃采样；Android 13+ 生效</string>
+    <string name="theme_design_summary">%1$s · %2$s · %3$s</string>
+
+    <string name="glass_corner_radius">圆角半径</string>
+    <string name="glass_blur_radius">模糊半径</string>
+    <string name="glass_refraction_height">折射高度</string>
+    <string name="glass_refraction_amount">折射强度</string>
+    <string name="glass_chromatic_aberration">色散强度</string>
+
+    <string name="predictive_back_title">预测性返回</string>
+    <string name="predictive_back_summary">返回手势时预览上一页；关闭后使用普通返回</string>
+
+    <string name="glass_effect_preview">效果预览</string>
+    <string name="glass_effect_tuning">参数调节</string>
+    <string name="glass_effect_preview_label">液态玻璃</string>
+    <string name="glass_effect_open">液态玻璃效果</string>
+    <string name="glass_effect_open_summary">实时预览并调整圆角、模糊与折射</string>
 </resources>
 

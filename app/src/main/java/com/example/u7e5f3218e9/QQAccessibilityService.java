@@ -414,7 +414,7 @@ public class QQAccessibilityService extends AccessibilityService {
         super.onServiceConnected();
         AccessibilityServiceInfo i = new AccessibilityServiceInfo();
         i.eventTypes = 49;
-        i.feedbackType = 16;
+        i.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC;
         i.flags = 81;
         i.notificationTimeout = 50L;
         i.packageNames = new String[]{PKG_QQ, PKG_QQI};
